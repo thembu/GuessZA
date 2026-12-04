@@ -1,0 +1,77 @@
+# Production stack for a single EC2 instance. See docs/deploy-ec2.md.
+#
+#   docker compose -f docker-compose.prod.yml pull
+#   docker compose -f docker-compose.prod.yml up -d
+#
+# Differences from docker-compose.yml (local dev):
+#   - The app runs the image CI publishes to GHCR instead of building on the server.
+#     A 1-2GB instance struggles to run a Maven build, and this way the server runs
+#     exactly what CI tested.
+#   - Only Caddy publishes ports. Postgres and the app are reachable only on the
+#     internal Docker network, so the database is never exposed to the internet.
+#   - Caddy terminates HTTPS with an automatic Let's Encrypt certificate for $DOMAIN.
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: guessza-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - guessza_data:/var/lib/postgresql/data
+    # No "ports:" on purpose. The local compose file maps 5432 to the host, which
+    # would put the database on the public internet.
+
+  guessza:
+    image: ghcr.io/thembu/guessza:latest
+    container_name: guessza
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY}
+      JWT_SECRET: ${JWT_SECRET}
+      # Caddy sits in front, so requests reach Spring as plain HTTP. This makes
+      # Spring trust Caddy's X-Forwarded-* headers, so it knows the real scheme
+      # (https) and client IP, for example in the Swagger UI server URL.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      # Sized to fit a 1 GB t3.micro next to Postgres. The heap gets 60% of the
+      # container limit (~384 MB). The other ~256 MB is for the JVM's non-heap
+      # memory (metaspace, threads, code cache), which also counts toward the limit.
+      # If the JVM goes over, it gets OOM-killed and restarted, instead of starving Postgres.
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60
+    mem_limit: 640m
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2
+    container_name: guessza-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"     # needed for the Let's Encrypt challenge and the http -> https redirect
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data       # certificates live here; keep them so restarts don't hit Let's Encrypt rate limits
+      - caddy_config:/config
+    depends_on:
+      - guessza
+
+volumes:
+  guessza_data:
+  caddy_data:
+  caddy_config:
