@@ -18,6 +18,9 @@ public class User {
 
     private  String username;
 
+    @Column(name = "is_guest")
+    private boolean guest = false;
+
     private String password_hash;
 
     private String nickname;
@@ -70,4 +73,11 @@ public class User {
 
     }
 
+    public boolean isGuest() {
+        return guest;
+    }
+
+    public void setGuest(boolean guest) {
+        this.guest = guest;
+    }
 }
