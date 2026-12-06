@@ -52,6 +52,10 @@
   button:hover{background:#3ec972;}
   button:disabled{opacity:0.4;cursor:not-allowed;}
   .error{color:#f87171;font-size:13px;margin-top:12px;display:none;}
+  .divider{display:flex;align-items:center;gap:12px;margin:24px 0 4px;color:rgba(255,255,255,0.35);font-size:12px;text-transform:uppercase;letter-spacing:1px;}
+  .divider::before,.divider::after{content:'';flex:1;height:1px;background:rgba(255,255,255,0.1);}
+  button.btn-guest{background:transparent;color:#fff;border:1px solid rgba(255,255,255,0.2);}
+  button.btn-guest:hover{background:rgba(255,255,255,0.06);}
   .switch{margin-top:24px;font-size:14px;color:rgba(255,255,255,0.55);}
   .switch a{color:#4ade80;text-decoration:none;font-weight:500;}
   .switch a:hover{text-decoration:underline;}
@@ -75,10 +79,13 @@
     <input id="password" type="password" autocomplete="current-password"/>
     <button id="submitBtn" type="submit">Log in</button>
     <p class="error" id="errorMsg" role="alert"></p>
+    <div class="divider">or</div>
+    <button id="guestBtn" type="button" class="btn-guest">Play as guest</button>
     <p class="switch">No account yet? <a href="register.html" id="switchLink">Create one</a></p>
   </form>
 </div>
 <script src="/js/api.js"></script>
+<script src="/js/guest.js"></script>
 <script>
   if (isLoggedIn()) window.location.href = safeNext();
   // keep ?next= when switching between login and register, so a new player still lands on the challenge
@@ -92,6 +99,9 @@
     err.textContent = message;
     err.style.display = 'block';
   }
+
+  const guestBtn = document.getElementById('guestBtn');
+  guestBtn.addEventListener('click', () => { err.style.display = 'none'; playAsGuest(guestBtn, showError); });
 
   form.addEventListener('submit', async e => {
     e.preventDefault();

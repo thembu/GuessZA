@@ -6,6 +6,7 @@ import com.thembu.guessza.config.JwtUtil;
 import com.thembu.guessza.round.dto.RoundResponse;
 import com.thembu.guessza.user.UserService;
 import com.thembu.guessza.user.dto.CreateUserRequest;
+import com.thembu.guessza.user.dto.GuestResponse;
 import com.thembu.guessza.user.dto.UserResponse;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -42,6 +43,18 @@ public class AuthController {
         return  userService.createUser(request);
     }
 
+
+
+    @PostMapping("/guest")
+    @ResponseStatus(HttpStatus.CREATED)
+    @ApiResponse(responseCode = "201" , description = "guest Created  successfully" , content = @Content(schema = @Schema(implementation = GuestResponse.class)))
+    @ApiResponse(responseCode = "409", description = "guest Already exists", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+
+    public GuestResponse createGuest() {
+        return userService.createGuest();
+    }
+
+
     @ResponseStatus(HttpStatus.OK)
     @PostMapping("/login")
     @ApiResponse(responseCode = "200" , description = "Logged in  successfully" , content = @Content(schema = @Schema(implementation = LoginResponse.class)))
@@ -60,6 +73,8 @@ public class AuthController {
         return new LoginResponse(token , "Bearer", "Logged in Successfully ");
 
     }
+
+
 
 
 }
