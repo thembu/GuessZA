@@ -47,7 +47,7 @@ public class AuthController {
 
     @PostMapping("/guest")
     @ResponseStatus(HttpStatus.CREATED)
-    @ApiResponse(responseCode = "201" , description = "guest Created  successfully" , content = @Content(schema = @Schema(implementation = UserResponse.class)))
+    @ApiResponse(responseCode = "201" , description = "guest Created  successfully" , content = @Content(schema = @Schema(implementation = GuestResponse.class)))
     @ApiResponse(responseCode = "409", description = "guest Already exists", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 
     public GuestResponse createGuest() {

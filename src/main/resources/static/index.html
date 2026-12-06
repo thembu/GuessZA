@@ -33,6 +33,11 @@
   .subtitle{font-size:17px;color:rgba(255,255,255,0.75);line-height:1.6;max-width:460px;margin-bottom:36px;}
   .btn-primary{background:#4ade80;color:#0a2818;border:none;padding:16px 36px;font-family:inherit;font-size:15px;font-weight:600;border-radius:8px;cursor:pointer;transition:background 0.15s,transform 0.1s;}
   .btn-primary:hover{background:#3ec972;transform:translateY(-1px);}
+  .actions{display:flex;gap:12px;flex-wrap:wrap;}
+  .btn-secondary{background:rgba(15,22,19,0.4);color:#fff;border:1px solid rgba(255,255,255,0.3);padding:16px 36px;font-family:inherit;font-size:15px;font-weight:600;border-radius:8px;cursor:pointer;transition:background 0.15s,transform 0.1s;}
+  .btn-secondary:hover{background:rgba(255,255,255,0.08);transform:translateY(-1px);}
+  .btn-secondary:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+  .error{color:#f87171;font-size:13px;margin-top:12px;display:none;}
 </style>
 </head>
 <body>
@@ -45,14 +50,28 @@
   <div class="content">
     <h1>Where in South Africa?</h1>
     <p class="subtitle">Explore a random street view. Drop your pin. Score up to 5,000 points per round based on how close you get.</p>
-    <button class="btn-primary" onclick="navigate()">Play</button>
+    <div class="actions">
+      <button class="btn-primary" onclick="navigate()">Play</button>
+      <!-- hidden when already logged in: Play goes straight to the game then -->
+      <button class="btn-secondary" id="guestBtn" type="button" hidden>Play as guest</button>
+    </div>
+    <p class="error" id="errorMsg" role="alert"></p>
   </div>
 </div>
 <script src="/js/api.js"></script>
+<script src="/js/guest.js"></script>
 <script>
   function navigate(){
     window.location.href = isLoggedIn() ? 'mode.html' : 'login.html';
   }
+
+  const guestBtn = document.getElementById('guestBtn');
+  const err = document.getElementById('errorMsg');
+  if (!isLoggedIn()) guestBtn.hidden = false;
+  guestBtn.addEventListener('click', () => {
+    err.style.display = 'none';
+    playAsGuest(guestBtn, message => { err.textContent = message; err.style.display = 'block'; });
+  });
 </script>
 </body>
 </html>
